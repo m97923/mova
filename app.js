@@ -1,103 +1,200 @@
 const $ = id => document.getElementById(id);
-let map, pins = [];
+let map = null;
+let pins = [];
 
-function status(text){ $("status").textContent = text; }
-function isoLocal(){
-  const [y,m,d] = $("date").value.split("-").map(Number);
-  const [h,min] = $("time").value.split(":").map(Number);
-  return new Date(y,m-1,d,h,min,0).toISOString();
+function setStatus(text) { $("status").textContent = text; }
+
+function localISODateTime() {
+  const date = $("date").value;
+  const time = $("time").value;
+  // Build a local date and convert it to ISO-8601 UTC, as required by MOTIS.
+  return new Date(`${date}T${time}:00`).toISOString();
 }
-function clock(value){
-  if(!value) return "—";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+
+function formatTime(value) {
+  if (value === undefined || value === null || value === "") return "—";
+  // MOTIS timestamps may be milliseconds since epoch or ISO strings.
+  const date = typeof value === "number" ? new Date(value) : new Date(String(value));
+  return Number.isNaN(date.getTime()) ? "—" :
+    date.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"});
 }
-function duration(sec){
-  const n = Math.round(Number(sec || 0)/60);
-  return n < 60 ? `${n} Min.` : `${Math.floor(n/60)} Std. ${n%60} Min.`;
+
+function formatDuration(seconds) {
+  const minutes = Math.max(0, Math.round(Number(seconds || 0) / 60));
+  return minutes < 60 ? `${minutes} Min.` : `${Math.floor(minutes / 60)} Std. ${minutes % 60} Min.`;
 }
-function result(title,summary,steps=[]){
-  const box=document.createElement("article"); box.className="route";
-  const h=document.createElement("h3"); h.textContent=title;
-  const meta=document.createElement("div"); meta.className="meta"; meta.textContent=summary;
-  box.append(h,meta);
-  steps.forEach(text=>{const row=document.createElement("div");row.className="leg";row.textContent=text;box.append(row);});
-  $("results").append(box);
+
+function addResult(title, summary, steps = []) {
+  const article = document.createElement("article");
+  article.className = "route";
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = summary;
+  article.append(heading, meta);
+  for (const step of steps) {
+    const row = document.createElement("div");
+    row.className = "leg";
+    row.textContent = step;
+    article.append(row);
+  }
+  $("results").append(article);
 }
-async function geocode(text){
-  const url=new URL("https://nominatim.openstreetmap.org/search");
-  url.search=new URLSearchParams({q:text,format:"jsonv2",limit:"1"});
-  const r=await fetch(url,{headers:{Accept:"application/json"}});
-  if(!r.ok) throw new Error(`Ortsuche: HTTP ${r.status}`);
-  const list=await r.json();
-  if(!list.length) throw new Error(`Ort nicht gefunden: ${text}`);
-  return {lat:Number(list[0].lat),lon:Number(list[0].lon)};
+
+async function geocode(query) {
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.search = new URLSearchParams({q:query, format:"jsonv2", limit:"1"});
+  const response = await fetch(url, {headers:{Accept:"application/json"}});
+  if (!response.ok) throw new Error(`Ortsuche fehlgeschlagen (HTTP ${response.status}).`);
+  const places = await response.json();
+  if (!places.length) throw new Error(`Ort nicht gefunden: ${query}`);
+  return {lat:Number(places[0].lat), lon:Number(places[0].lon), label:places[0].display_name};
 }
-function drawMap(a,b){
-  if(!map){map=L.map("map").setView([a.lat,a.lon],11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);}
-  pins.forEach(p=>map.removeLayer(p));
-  pins=[L.marker([a.lat,a.lon]).addTo(map).bindPopup("Start"),L.marker([b.lat,b.lon]).addTo(map).bindPopup("Ziel")];
-  map.fitBounds([[a.lat,a.lon],[b.lat,b.lon]],{padding:[25,25]});
+
+function updateMap(from, to) {
+  if (!map) {
+    map = L.map("map").setView([from.lat, from.lon], 10);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom:19, attribution:"© OpenStreetMap"
+    }).addTo(map);
+  }
+  pins.forEach(pin => map.removeLayer(pin));
+  pins = [
+    L.marker([from.lat, from.lon]).addTo(map).bindPopup("Start"),
+    L.marker([to.lat, to.lon]).addTo(map).bindPopup("Ziel")
+  ];
+  map.fitBounds([[from.lat,from.lon],[to.lat,to.lon]], {padding:[25,25]});
 }
-async function transit(a,b){
-  const q=new URLSearchParams({
-    fromPlace:`${a.lat},${a.lon}`,toPlace:`${b.lat},${b.lon}`,
-    time:isoLocal(),arriveBy:$("when").value==="arrive"?"true":"false",
-    maxTransfers:$("transfers").value,transitModes:"TRANSIT",directModes:"WALK",
-    timetableView:"true",numItineraries:"6",maxItineraries:"6",
-    detailedLegs:"true",detailedTransfers:"true",language:"de"
-  });
-  const r=await fetch(`https://api.transitous.org/api/v6/plan?${q}`);
-  if(!r.ok){const msg=(await r.text()).slice(0,350);throw new Error(`Fahrplandienst HTTP ${r.status}${msg?": "+msg:""}`);}
-  const data=await r.json(), trips=Array.isArray(data.itineraries)?data.itineraries:[];
-  if(!trips.length){result("Bus & Bahn","Keine Verbindung gefunden.");return;}
-  trips.slice(0,6).forEach((trip,i)=>{
-    const legs=Array.isArray(trip.legs)?trip.legs:[];
-    const steps=legs.map(leg=>{
-      const mode=leg.mode||leg.transitMode||"Weg";
-      const from=leg.from?.name||"Start",to=leg.to?.name||"Ziel";
-      const route=leg.route?.displayName||leg.route?.shortName||"";
-      return `${mode}${route?" "+route:""}: ${from} → ${to} (${clock(leg.startTime)}–${clock(leg.endTime)})`;
+
+/*
+ * Minimal MOTIS v6 request:
+ * only documented parameters are sent. Optional filters that previously
+ * caused avoidable HTTP 400 responses are deliberately omitted.
+ */
+async function searchPublicTransport(from, to) {
+  const params = new URLSearchParams();
+  params.set("fromPlace", `${from.lat},${from.lon}`);
+  params.set("toPlace", `${to.lat},${to.lon}`);
+  params.set("time", localISODateTime());
+  params.set("arriveBy", $("when").value);
+  params.set("maxTransfers", $("transfers").value);
+  // transitModes defaults to TRANSIT in MOTIS; leave it out to avoid
+  // accidental invalid mode filters and let the server include all transit.
+  params.set("timetableView", "true");
+  params.set("numItineraries", "5");
+  params.set("maxItineraries", "6");
+
+  const endpoint = `https://api.transitous.org/api/v6/plan?${params.toString()}`;
+  let response;
+  try {
+    response = await fetch(endpoint, {method:"GET", headers:{Accept:"application/json"}});
+  } catch (error) {
+    throw new Error("Fahrplandienst ist nicht erreichbar oder der Browser blockiert die Verbindung. Bitte später erneut versuchen.");
+  }
+
+  const raw = await response.text();
+  if (!response.ok) {
+    let detail = raw;
+    try {
+      const parsed = JSON.parse(raw);
+      detail = parsed.message || parsed.error || raw;
+    } catch {}
+    throw new Error(`Fahrplandienst antwortet mit HTTP ${response.status}. ${String(detail).slice(0,220)}`);
+  }
+
+  let data;
+  try { data = JSON.parse(raw); }
+  catch { throw new Error("Der Fahrplandienst hat keine gültige JSON-Antwort geliefert."); }
+
+  const itineraries = Array.isArray(data.itineraries) ? data.itineraries : [];
+  if (itineraries.length === 0) {
+    addResult("Bus & Bahn", "Für diese Strecke und Uhrzeit wurden keine Verbindungen gefunden.");
+    return;
+  }
+
+  itineraries.slice(0, 6).forEach((journey, index) => {
+    const legs = Array.isArray(journey.legs) ? journey.legs : [];
+    const start = journey.startTime ?? journey.start_time ?? legs[0]?.startTime;
+    const end = journey.endTime ?? journey.end_time ?? legs[legs.length - 1]?.endTime;
+    const duration = journey.duration ?? (start && end ? (new Date(end) - new Date(start)) / 1000 : 0);
+    const transferCount = journey.transfers ?? journey.numberOfTransfers ?? "—";
+    const details = legs.map(leg => {
+      const mode = leg.mode || leg.transitMode || leg.route?.mode || "Verbindung";
+      const fromName = leg.from?.name || leg.origin?.name || "Start";
+      const toName = leg.to?.name || leg.destination?.name || "Ziel";
+      const routeName = leg.route?.displayName || leg.route?.shortName || leg.trip?.route?.displayName || "";
+      return `${mode}${routeName ? " " + routeName : ""}: ${fromName} → ${toName} · ${formatTime(leg.startTime)}–${formatTime(leg.endTime)}`;
     });
-    result(`ÖPNV-Verbindung ${i+1}`,`${clock(trip.startTime)} – ${clock(trip.endTime)} · ${duration(trip.duration)} · ${trip.transfers??"—"} Umstiege`,steps);
+    addResult(
+      `ÖPNV-Verbindung ${index + 1}`,
+      `${formatTime(start)} – ${formatTime(end)} · ${formatDuration(duration)} · ${transferCount} Umstiege`,
+      details
+    );
   });
 }
-async function street(a,b,mode){
-  const costing={walk:"pedestrian",bike:"bicycle",ebike:"bicycle",car:"auto"}[mode];
-  const body={locations:[{lat:a.lat,lon:a.lon},{lat:b.lat,lon:b.lon}],costing,units:"kilometers",language:"de-DE"};
-  if(mode==="ebike") body.costing_options={bicycle:{cycling_speed:20}};
-  const url="https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(body));
-  const r=await fetch(url); if(!r.ok) throw new Error(`${mode}: Routenserver HTTP ${r.status}`);
-  const data=await r.json(),trip=data.trip;
-  if(!trip?.summary) throw new Error(`${mode}: Keine Route erhalten.`);
-  const names={walk:"Zu Fuß",bike:"Fahrrad",ebike:"E‑Bike (Näherung)",car:"Auto"};
-  const steps=(trip.legs||[]).flatMap(leg=>(leg.maneuvers||[]).slice(0,8).map(x=>x.instruction||"Weiterfahren"));
-  result(names[mode],`${Number(trip.summary.length).toFixed(1)} km · ${duration(trip.summary.time)}`,steps);
+
+async function searchStreet(from, to, mode) {
+  const costing = {walk:"pedestrian", bike:"bicycle", ebike:"bicycle", car:"auto"}[mode];
+  const body = {
+    locations:[{lat:from.lat,lon:from.lon},{lat:to.lat,lon:to.lon}],
+    costing, units:"kilometers", language:"de-DE"
+  };
+  if (mode === "ebike") body.costing_options = {bicycle:{cycling_speed:20}};
+  const url = "https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(body));
+  let response;
+  try { response = await fetch(url); }
+  catch { throw new Error(`${mode}: Routenserver nicht erreichbar.`); }
+  if (!response.ok) throw new Error(`${mode}: Routenserver HTTP ${response.status}.`);
+  const data = await response.json();
+  const trip = data.trip;
+  if (!trip?.summary) throw new Error(`${mode}: Für diese Strecke wurde keine Route geliefert.`);
+  const labels = {walk:"Zu Fuß", bike:"Fahrrad", ebike:"E‑Bike (Näherung)", car:"Auto"};
+  const instructions = (trip.legs || []).flatMap(leg =>
+    (leg.maneuvers || []).slice(0, 10).map(item => item.instruction || "Weiterfahren")
+  );
+  addResult(labels[mode], `${Number(trip.summary.length).toFixed(1)} km · ${formatDuration(trip.summary.time)}`, instructions);
 }
-async function search(){
-  $("search").disabled=true;$("results").replaceChildren();
-  try{
-    const fromText=$("from").value.trim(),toText=$("to").value.trim();
-    const modes=[...document.querySelectorAll('#modes input:checked')].map(x=>x.value);
-    if(!fromText||!toText) throw new Error("Bitte Start und Ziel eingeben.");
-    if(!modes.length) throw new Error("Bitte Verkehrsmittel auswählen.");
-    if(!$("date").value||!$("time").value) throw new Error("Bitte Datum und Uhrzeit auswählen.");
-    status("Suche Orte …");
-    const [a,b]=await Promise.all([geocode(fromText),geocode(toText)]);
-    drawMap(a,b);status("Suche Routen …");
-    const jobs=[];
-    if(modes.includes("transit")) jobs.push(transit(a,b));
-    for(const mode of modes.filter(x=>["walk","bike","ebike","car"].includes(x))) jobs.push(street(a,b,mode));
-    const done=await Promise.allSettled(jobs);
-    const errors=done.filter(x=>x.status==="rejected").map(x=>x.reason?.message||"Unbekannter Fehler");
-    if(errors.length) status("Einige Abfragen fehlgeschlagen: "+errors.join(" | "));
-    else if(!$("results").children.length) status("Keine Route gefunden.");
-    else status("Suche abgeschlossen.");
-  }catch(e){status(e.message||"Unbekannter Fehler.");}
-  finally{$("search").disabled=false;}
+
+async function runSearch() {
+  $("search").disabled = true;
+  $("results").replaceChildren();
+  try {
+    const fromText = $("from").value.trim();
+    const toText = $("to").value.trim();
+    const modes = [...document.querySelectorAll('#modes input:checked')].map(input => input.value);
+    if (!fromText || !toText) throw new Error("Bitte Start und Ziel eingeben.");
+    if (!modes.length) throw new Error("Bitte mindestens ein Verkehrsmittel auswählen.");
+    if (!$("date").value || !$("time").value) throw new Error("Bitte Datum und Uhrzeit auswählen.");
+
+    setStatus("Suche Start und Ziel …");
+    const [from, to] = await Promise.all([geocode(fromText), geocode(toText)]);
+    updateMap(from, to);
+
+    setStatus("Frage die ausgewählten Routendienste ab …");
+    const tasks = [];
+    if (modes.includes("transit")) tasks.push(searchPublicTransport(from, to));
+    for (const mode of modes.filter(value => ["walk","bike","ebike","car"].includes(value))) {
+      tasks.push(searchStreet(from, to, mode));
+    }
+    const settled = await Promise.allSettled(tasks);
+    const errors = settled.filter(item => item.status === "rejected")
+      .map(item => item.reason?.message || "Unbekannter Fehler");
+    if (errors.length) setStatus("Nicht alle Abfragen waren erfolgreich: " + errors.join(" | "));
+    else if (!$("results").children.length) setStatus("Keine Route gefunden.");
+    else setStatus("Suche abgeschlossen.");
+  } catch (error) {
+    setStatus(error?.message || "Unbekannter Fehler.");
+  } finally {
+    $("search").disabled = false;
+  }
 }
-const now=new Date();
-$("date").value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
-$("time").value=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
-$("search").addEventListener("click",search);
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+const now = new Date();
+$("date").value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+$("time").value = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+$("search").addEventListener("click", runSearch);
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}

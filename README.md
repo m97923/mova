@@ -1,20 +1,25 @@
 # MOVA – Alle Wege. Eine App.
 
-## Upload
-Alle Dateien aus diesem ZIP in den Hauptordner des GitHub-Repositorys hochladen und gleichnamige Dateien ersetzen:
-index.html, style.css, app.js, manifest.json, sw.js, icon-192.png, icon-512.png.
+## Installation auf GitHub Pages
+Alle 8 Dateien aus diesem Paket in den Hauptordner des Repositorys hochladen und gleichnamige Dateien ersetzen. Danach den Commit bestätigen und die GitHub-Pages-Adresse öffnen.
 
-## Veröffentlichen
-GitHub-Repository → Settings → Pages → veröffentlichte Website öffnen.
+## Dateien
+- index.html
+- style.css
+- app.js
+- manifest.json
+- sw.js
+- icon-192.png
+- icon-512.png
+- README.md
 
-## Funktionen
-- Ortsuche via OpenStreetMap Nominatim
-- Bus-/Bahn-Routen via Transitous / MOTIS API v6
-- Fuß-, Fahrrad-, angenäherte E-Bike- und Auto-Routen via Valhalla
-- Datum, Uhrzeit, Abfahrt/Ankunft und maximale Umstiege
-- Karte mit Start und Ziel
+## Fahrplansuche
+Die ÖPNV-Abfrage nutzt `https://api.transitous.org/api/v6/plan` (MOTIS v6). Die Anfrage wurde auf die minimalen dokumentierten Parameter reduziert: `fromPlace`, `toPlace`, `time`, `arriveBy`, `maxTransfers` sowie die dokumentierten Optionen `timetableView`, `numItineraries` und `maxItineraries`. `transitModes` wird weggelassen, da MOTIS standardmäßig `TRANSIT` verwendet.
 
-## Grenzen
-JavaScript-Syntax und ZIP-Integrität wurden geprüft; die Live-Abfragen wurden nicht vollständig Ende-zu-Ende getestet. Externe Dienste können ausfallen, Anfragen begrenzen oder regionale Lücken haben. Preise/Deutschlandticket werden nicht berechnet. E-Bike ist ein angepasstes Fahrradprofil. Regional- und Fernzüge sind nicht zuverlässig getrennt. Es gibt keine E-Scooter-Mietvermittlung.
+## Weitere Routen
+Fuß-, Fahrrad-, angenäherte E-Bike- und Auto-Routen werden über Valhalla angefragt. Ortsuche über OpenStreetMap Nominatim.
 
-Datenquellen: Transitous/MOTIS, OpenStreetMap Nominatim, Valhalla, Leaflet.
+## Ehrliche Einschränkungen
+JavaScript-Syntax und ZIP-Integrität wurden geprüft. Ein vollständiger Live-Test über GitHub Pages im Browser war hier nicht möglich. Externe Dienste können ausfallen, Anfragen begrenzen oder regionale Lücken haben. Fahrpreise/Deutschlandticket werden nicht berechnet. E-Bike ist nur eine Näherung mit Fahrradprofil. Regional- und Fernzüge werden nicht zuverlässig getrennt. Keine E-Scooter-Mietvermittlung.
+
+Transitous ist ein Community-Dienst mit Best-Effort-Verfügbarkeit. Bitte Nutzungsrichtlinien und Quellenhinweise beachten: https://transitous.org/sources/
