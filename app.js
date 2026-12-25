@@ -35,7 +35,7 @@ function renderRoute(title,summary,legs){
   (legs||[]).forEach(l=>{const x=document.createElement("div");x.className="leg";x.textContent=l;ls.append(x)});
   div.append(ls);$("results").append(div);
 }
-async function street(a,b,mode){
+async function transit(a,b,selectedModes){
   const transitSelected=selectedModes.filter(x=>["bus","regional","long","s","u","tram"].includes(x));
   if(!transitSelected.length)return;
   // MOTIS/Transitous modes use public-transport categories. Rail subtypes may be grouped by source.
