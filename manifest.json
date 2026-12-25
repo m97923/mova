@@ -3,7 +3,7 @@
   "short_name": "MOVA",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f4f8fd",
-  "theme_color": "#1267c5",
-  "lang": "de"
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "description": "Fahrplanauskunft für Bus und Bahn."
 }

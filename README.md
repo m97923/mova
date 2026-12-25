@@ -1,24 +1,19 @@
 # MOVA – Alle Wege. Eine App.
 
-Dies ist der erste responsive Frontend-Prototyp von MOVA. Er enthält die Eingabemaske und eine PWA-Grundstruktur.
-
 ## Dateien
-- `index.html`: App-Oberfläche
-- `style.css`: Gestaltung
-- `app.js`: Auswahl und Formularprüfung
-- `manifest.json`: PWA-Metadaten
-- `sw.js`: einfacher Offline-Shell-Cache
+Alle sechs Dateien liegen direkt im Stammordner des GitHub-Repositories.
 
-## Lokal ansehen
-`index.html` im Browser öffnen. Für Service Worker/PWA-Funktionen ist eine Website über HTTPS (z. B. GitHub Pages) nötig.
+## Veröffentlichen
+GitHub → Repository → Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
 
-## Wichtig
-Dieser Stand berechnet **keine echten Routen** und enthält **keine Live-Fahrpläne oder verlässlichen Ticketpreise**. Das muss in einem nächsten Schritt mit geeigneten Routing- und Fahrplandiensten ergänzt und getestet werden. API-Schlüssel gehören nicht in öffentliches Frontend-JavaScript.
+## Aktueller Funktionsumfang
+- Ortsnamensuche über OpenStreetMap Nominatim
+- Öffentliche Fahrplanauskunft Bus/Bahn über die MOTIS-2-API von Transitous
+- Abfahrts- oder Ankunftszeit
+- Auswahl unterstützter ÖPNV-Verkehrsmittel
+- Fahrpreisangaben werden angefragt, sofern die Datenquelle sie liefert
 
-## Veröffentlichung mit GitHub Pages
-1. Auf GitHub ein neues Repository namens `mova` erstellen.
-2. Die sechs Dateien aus diesem Ordner hochladen (nicht den übergeordneten Ordner).
-3. Änderungen mit `Commit changes` speichern.
-4. Unter `Settings` → `Pages` bei `Build and deployment` die Quelle `Deploy from a branch` wählen.
-5. Branch `main` und Ordner `/ (root)` auswählen und speichern.
-6. Nach der Veröffentlichung zeigt GitHub die Website-Adresse im Pages-Bereich an.
+## Grenzen
+Die Verfügbarkeit und Vollständigkeit der Daten ist regional unterschiedlich. Transitous ist ein Community-Dienst für freie, nicht-kommerzielle Open-Source-Projekte und arbeitet ohne Verfügbarkeitsgarantie. Bitte die Nutzungs- und Quellenhinweise beachten: https://transitous.org/api/ und https://transitous.org/sources/
+
+Diese Version enthält noch keine eigenständige Routenberechnung für Fahrrad, E-Bike, Auto oder Fußwege. Ticketpreise sind nicht überall verfügbar. Die App darf keine Verbindung erfinden, wenn der Dienst keine Daten liefert.
