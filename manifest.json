@@ -1,0 +1,9 @@
+{
+  "name": "MOVA – Alle Wege. Eine App.",
+  "short_name": "MOVA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f8fd",
+  "theme_color": "#1267c5",
+  "lang": "de"
+}

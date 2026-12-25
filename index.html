@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1267c5">
+  <meta name="description" content="MOVA – Alle Wege. Eine App.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <title>MOVA – Alle Wege. Eine App.</title>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#"><span class="brandmark">M</span><span>MOVA</span></a><span class="tagline">Alle Wege. Eine App.</span></header>
+  <main>
+    <section class="intro"><p class="eyebrow">MOBILITÄT NEU GEDACHT</p><h1>Dein Weg. <span>Deine Wahl.</span></h1><p>Vergleiche verschiedene Möglichkeiten, von A nach B zu kommen.</p></section>
+    <section class="panel">
+      <h2>Deine Route</h2>
+      <div class="fields"><label>Start<input id="start" placeholder="z. B. Mühlacker Bahnhof"></label><label>Ziel<input id="destination" placeholder="Wohin möchtest du?"></label></div>
+      <div class="fields"><label>Datum<input id="date" type="date"></label><label>Uhrzeit<input id="time" type="time"></label></div>
+      <div class="choice-row"><label><input type="radio" name="when" value="Abfahrt" checked> Abfahrt</label><label><input type="radio" name="when" value="Ankunft"> Ankunft</label></div>
+      <h3>Verkehrsmittel</h3><p class="hint">Wähle ein oder mehrere Verkehrsmittel aus.</p>
+      <div class="modes" id="modes">
+        <label><input type="checkbox" value="Bus" checked> Bus</label><label><input type="checkbox" value="Regionalzug" checked> Regionalzug</label><label><input type="checkbox" value="Fernzug / ICE" checked> Fernzug / ICE</label><label><input type="checkbox" value="S-Bahn" checked> S-Bahn</label><label><input type="checkbox" value="U-Bahn" checked> U-Bahn</label><label><input type="checkbox" value="Straßenbahn" checked> Straßenbahn</label><label><input type="checkbox" value="Fahrrad" checked> Fahrrad</label><label><input type="checkbox" value="E-Bike" checked> E-Bike</label><label><input type="checkbox" value="E-Scooter" checked> E-Scooter</label><label><input type="checkbox" value="Auto" checked> Auto</label><label><input type="checkbox" value="Zu Fuß" checked> Zu Fuß</label>
+      </div>
+      <h3>Was ist dir wichtig?</h3><div class="priorities"><label><input type="radio" name="priority" value="Günstigste Route" checked> Am günstigsten</label><label><input type="radio" name="priority" value="Schnellste Route"> Am schnellsten</label><label><input type="radio" name="priority" value="Wenigste Umstiege"> Wenige Umstiege</label><label><input type="radio" name="priority" value="Komfort"> Komfort</label><label><input type="radio" name="priority" value="Wenig Fußweg"> Wenig Fußweg</label></div>
+      <h3>Hast du schon ein Ticket?</h3><div class="tickets"><label><input type="checkbox" value="Deutschlandticket"> Deutschlandticket</label><label><input type="checkbox" value="DB-Ticket"> DB-Ticket</label><label><input type="checkbox" value="Verbundticket"> Verbundticket</label></div>
+      <button id="search">Einstellungen anzeigen</button>
+      <p class="hint legal">Hinweis: Für E-Scooter gelten Alters- und Verkehrsregeln. MOVA vermittelt keine Vermietung.</p><div id="result" class="result" aria-live="polite" hidden></div>
+    </section>
+    <p class="notice"><strong>Prototyp:</strong> Noch sind keine echten Fahrpläne, Live-Verbindungen oder Ticketpreise angeschlossen. Es werden daher keine echten Routen vorgetäuscht.</p>
+  </main><footer>MOVA · Alle Wege. Eine App.</footer>
+  <script src="app.js"></script><script>if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script>
+</body></html>
