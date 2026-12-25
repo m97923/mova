@@ -10,56 +10,34 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-  <main class="wrap">
-    <header><div class="brand">MOVA</div><p>Alle Wege. Eine App.</p></header>
-
-    <section class="panel">
-      <h1>Deine Route finden</h1>
-      <form id="searchForm">
-        <label for="from">Start</label>
-        <input id="from" placeholder="z. B. Mühlacker Bahnhof" autocomplete="street-address" required>
-        <label for="to">Ziel</label>
-        <input id="to" placeholder="z. B. Karlsruhe Hauptbahnhof" autocomplete="street-address" required>
-        <div class="two">
-          <div><label for="date">Datum</label><input id="date" type="date" required></div>
-          <div><label for="time">Uhrzeit</label><input id="time" type="time" required></div>
-        </div>
-        <label for="when">Zeitangabe</label>
-        <select id="when"><option value="false">Abfahrt um diese Uhrzeit</option><option value="true">Ankunft spätestens um diese Uhrzeit</option></select>
-
-        <label>Verkehrsmittel (du kannst mehrere auswählen)</label>
-        <div class="modes">
-          <label><input type="checkbox" name="mode" value="BUS" checked> Bus</label>
-          <label><input type="checkbox" name="mode" value="REGIONAL_RAIL" checked> Regionalzug</label>
-          <label><input type="checkbox" name="mode" value="RAIL" checked> Fernzug / ICE</label>
-          <label><input type="checkbox" name="mode" value="SUBURBAN" checked> S-Bahn</label>
-          <label><input type="checkbox" name="mode" value="SUBWAY" checked> U-Bahn</label>
-          <label><input type="checkbox" name="mode" value="TRAM" checked> Straßenbahn</label>
-          <label><input type="checkbox" name="mode" value="BICYCLE"> Fahrrad</label>
-          <label><input type="checkbox" name="mode" value="E_BIKE"> E-Bike</label>
-          <label><input type="checkbox" name="mode" value="E_SCOOTER"> E-Scooter</label>
-          <label><input type="checkbox" name="mode" value="CAR"> Auto</label>
-          <label><input type="checkbox" name="mode" value="WALK"> Zu Fuß</label>
-        </div>
-        <label for="priority">Was ist dir wichtig?</label>
-        <select id="priority">
-          <option value="balanced">Ausgewogene Route</option>
-          <option value="fastest">Möglichst schnell</option>
-          <option value="shortest">Möglichst kurz</option>
-        </select>
-        <button id="submit" type="submit">Routen suchen</button>
-      </form>
-    </section>
-
-    <section id="status" class="status" aria-live="polite">Wähle Start, Ziel und Verkehrsmittel.</section>
-    <section id="results"></section>
-    <div id="map" aria-label="Kartenansicht"></div>
-    <footer>
-      <p>Fahrplandaten: Transitous. Straßen- und Wegerouten: Valhalla / OpenStreetMap. Die Verfügbarkeit hängt von Region und Datenquelle ab. Preise und Echtzeitdaten sind nicht überall verfügbar.</p>
-      <p>Hinweis: E-Scooter-Routen sind nur eine technische Routenabschätzung. Beachte Mindestalter, Verkehrsregeln und örtliche Beschränkungen. MOVA vermittelt keine Mietfahrzeuge.</p>
-    </footer>
-  </main>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js"></script>
+<header><div class="brand">MOVA</div><div>Alle Wege. Eine App.</div></header>
+<main>
+  <section class="panel">
+    <h1>Wohin möchtest du?</h1>
+    <div class="fields">
+      <label>Start<input id="from" placeholder="z. B. Mühlacker Bahnhof" autocomplete="off"></label>
+      <label>Ziel<input id="to" placeholder="z. B. Karlsruhe Hauptbahnhof" autocomplete="off"></label>
+    </div>
+    <div class="fields smallfields">
+      <label>Datum<input id="date" type="date"></label>
+      <label>Uhrzeit<input id="time" type="time"></label>
+      <label>Reisezeitpunkt<select id="when"><option value="depart">Abfahrt</option><option value="arrive">Ankunft</option></select></label>
+    </div>
+    <h2>Verkehrsmittel</h2>
+    <div id="modes" class="modes"></div>
+    <div class="fields smallfields">
+      <label>Sortieren nach<select id="priority"><option value="fastest">Schnellste</option><option value="fewest">Wenigste Umstiege</option></select></label>
+      <label>Max. Umstiege<select id="transfers"><option>3</option><option>5</option><option>8</option></select></label>
+    </div>
+    <button id="search">Routen suchen</button>
+    <p class="notice">Fahrplandaten und Routen werden live bei externen Open-Data-Diensten angefragt. Verfügbarkeit und Abdeckung können je nach Ort variieren. Preise sind nicht automatisch enthalten.</p>
+  </section>
+  <section id="status" role="status" aria-live="polite"></section>
+  <section id="results"></section>
+  <div id="map" aria-label="Karte"></div>
+  <footer>© MOVA · Kartendaten © OpenStreetMap-Mitwirkende · Fahrplandaten über <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous-Datenquellen</a>.</footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

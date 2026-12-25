@@ -1,22 +1,29 @@
-# MOVA – Alle Wege. Eine App.
+# MOVA – neue Integrationsversion
 
-## Installation
-Alle sechs Dateien direkt in den Stammordner deines GitHub-Repositories hochladen und bestehende Dateien ersetzen. GitHub Pages: Settings → Pages → Deploy from a branch → main → /(root) → Save.
+## Einbau bei GitHub
+1. ZIP entpacken.
+2. In deinem GitHub-Repository die sechs Dateien im Hauptordner öffnen.
+3. Die gleichnamigen Dateien durch die Dateien aus diesem Ordner ersetzen.
+4. Bei jeder Datei: **Add file → Upload files** oder im Datei-Editor den Inhalt ersetzen.
+5. Commit changes drücken. GitHub Pages veröffentlicht anschließend die Änderung.
 
-## Eingebaute Verkehrsmittel
-- Bus, Regionalzug, Fernzug/ICE, S-Bahn, U-Bahn, Straßenbahn: Abfrage über Transitous / MOTIS.
-- Fahrrad, E-Bike, E-Scooter (sofern der Server das Profil unterstützt), Auto und zu Fuß: Routenabfrage über Valhalla.
-- Karte: Leaflet mit OpenStreetMap-Kartenkacheln.
+## Was diese Version tatsächlich anfragt
+- ÖPNV: Transitous/MOTIS API v6 (`https://api.transitous.org/api/v6/plan`) mit auswählbaren Kategorien BUS, RAIL, SUBURBAN, SUBWAY und TRAM.
+- Fußweg, Fahrrad, E-Bike-Näherung und Auto: Valhalla öffentliche Demo-Instanz.
+- Ortsuche: Nominatim.
+- Karte: Leaflet/OpenStreetMap.
 
-## Wichtige Einschränkungen
-Dies ist eine Frontend-Prototyp-Version mit öffentlichen Community-Diensten. Verfügbarkeit, Datenabdeckung und CORS-Unterstützung sind nicht garantiert. Die Zuordnung der ÖPNV-Modi wird vom Datenanbieter begrenzt; manche Unterarten (z. B. Regional- und Fernzug) können im Datenfeed nicht zuverlässig getrennt werden.
-E-Bike wird als Fahrradroute mit angepasster Geschwindigkeit angenähert. E-Scooter wird mit dem Valhalla-Profil `motor_scooter` angefragt; falls der öffentliche Server dieses Profil nicht unterstützt, erscheint eine Fehlermeldung. Das ist keine Prüfung der rechtlichen Zulässigkeit jeder Straße. Keine Mietfahrzeuge werden vermittelt.
-Ticketpreise, Echtzeitdaten und Verkehrslage sind nicht flächendeckend verfügbar. Routen und Zeiten sind vor der Fahrt beim Verkehrsunternehmen bzw. anhand der Beschilderung zu prüfen.
+## Ehrliche Einschränkungen
+- Diese Dateien wurden syntaktisch vorbereitet, aber die Live-Dienste konnten hier nicht Ende-zu-Ende getestet werden.
+- MOTIS kann Fern- und Regionalbahn im Modus RAIL gruppieren. Es kann nicht garantieren, dass ICE und Regionalzug überall separat filterbar sind.
+- E-Bike ist hier eine angepasste Fahrrad-Routenberechnung, kein spezielles E-Bike-Profil.
+- E-Scooter wird bewusst nicht als funktionierend ausgegeben. Valhallas `motor_scooter` bedeutet Moped/motorisierten Roller und ist nicht gleich E-Tretroller.
+- Öffentliche Demo-Server können begrenzen, ausfallen oder ihre Nutzungsvorgaben ändern. Transitous ist laut eigener Richtlinie nur für Open-Source-, nicht-kommerzielle, ressourcenschonende Nutzung gedacht. Sichtbare Quellen-/Attributionshinweise sind eingebaut.
+- Keine verlässlichen Ticketpreise, Deutschlandticket-Erkennung oder Garantie auf Echtzeitdaten.
 
-Dienste:
-- Transitous API: https://transitous.org/api/ und https://transitous.org/sources/
-- Valhalla: https://valhalla.github.io/valhalla/api/turn-by-turn/api-reference/
-- OpenStreetMap: https://www.openstreetmap.org/copyright
+## Quellen
+- Transitous API: https://transitous.org/api/
+- MOTIS OpenAPI: https://github.com/motis-project/motis/blob/master/openapi.yaml
+- Valhalla Route API: https://valhalla.github.io/valhalla/api/route/
+- Nominatim Usage Policy: https://operations.osmfoundation.org/policies/nominatim/
 - Leaflet: https://leafletjs.com/
-
-Transitous ist für freie, nicht-kommerzielle Open-Source-Projekte vorgesehen. Vor einer öffentlichen oder kommerziellen Nutzung die jeweiligen Nutzungsbedingungen und Lizenzhinweise prüfen.
