@@ -36,35 +36,56 @@ function renderRoute(title,summary,legs){
   div.append(ls);$("results").append(div);
 }
 async function transit(a,b,selectedModes){
-  const transitSelected=selectedModes.filter(x=>["bus","regional","long","s","u","tram"].includes(x));
-  if(!transitSelected.length)return;
-  // MOTIS/Transitous modes use public-transport categories. Rail subtypes may be grouped by source.
-  const allowed=new Set();
-  if(transitSelected.includes("bus"))allowed.add("BUS");
-  if(transitSelected.some(x=>["regional","long"].includes(x)))allowed.add("RAIL");
-  if(transitSelected.includes("s"))allowed.add("SUBURBAN");
-  if(transitSelected.includes("u"))allowed.add("SUBWAY");
-  if(transitSelected.includes("tram"))allowed.add("TRAM");
-  const dt=new Date(`${$("date").value}T${$("time").value}:00`);
-  const params=new URLSearchParams({
-    fromPlace:`${a.lat},${a.lon}`,toPlace:`${b.lat},${b.lon}`,
-    time:dt.toISOString(),arriveBy:$("when").value==="arrive"?"true":"false",
-    maxTransfers:$("transfers").value,transitModes:[...allowed].join(","),
-    directModes:"WALK",detailedLegs:"true",timetableView:"true",maxItineraries:"6"
+  const transitSelected = selectedModes.filter(x =>
+    ["bus","regional","long","s","u","tram"].includes(x)
+  );
+
+  if (!transitSelected.length) return;
+
+  const allowed = new Set();
+  if (transitSelected.includes("bus")) allowed.add("BUS");
+  if (transitSelected.some(x => ["regional","long"].includes(x))) allowed.add("RAIL");
+  if (transitSelected.includes("s")) allowed.add("SUBURBAN");
+  if (transitSelected.includes("u")) allowed.add("SUBWAY");
+  if (transitSelected.includes("tram")) allowed.add("TRAM");
+
+  const dt = new Date(`${$("date").value}T${$("time").value}:00`);
+
+  const params = new URLSearchParams({
+    fromPlace: `${a.lat},${a.lon}`,
+    toPlace: `${b.lat},${b.lon}`,
+    time: dt.toISOString(),
+    arriveBy: $("when").value === "arrive" ? "true" : "false",
+    transitModes: [...allowed].join(","),
+    timetableView: "true",
+    maxItineraries: "6"
   });
-  const url=`https://api.transitous.org/api/v6/plan?${params}`;
-  const r=await fetch(url); if(!r.ok)throw new Error("Fahrplanserver meldet HTTP "+r.status);
-  const data=await r.json();
-  const journeys=data.itineraries||data.trips||data.connections||[];
-  if(!journeys.length){renderRoute("ÖPNV","Für diese Auswahl wurden keine Verbindungen zurückgegeben.",[]);return;}
-  journeys.slice(0,6).forEach((j,i)=>{
-    const legs=j.legs||j.segments||[];
-    const start=j.startTime||j.start_time||legs[0]?.startTime;
-    const end=j.endTime||j.end_time||legs[legs.length-1]?.endTime;
-    const dur=j.duration??(start&&end?(new Date(end)-new Date(start))/1000:0);
-    const lines=legs.map(l=>`${l.mode||l.transitMode||"Verbindung"}: ${l.from?.name||l.origin?.name||"Start"} → ${l.to?.name||l.destination?.name||"Ziel"} · ${fmtTime(l.startTime)}–${fmtTime(l.endTime)}`);
-    renderRoute(`ÖPNV-Verbindung ${i+1}`,`${fmtTime(start)} – ${fmtTime(end)} · ${fmtDuration(dur)} · ${j.transfers??"—"} Umstiege`,lines);
+
+  const r = await fetch(`https://api.transitous.org/api/v6/plan?${params}`);
+  if (!r.ok) throw new Error("Fahrplanserver HTTP " + r.status);
+
+  const data = await r.json();
+  const journeys = data.itineraries || [];
+
+  if (!journeys.length) {
+    renderRoute("ÖPNV", "Keine Verbindung gefunden.", []);
+    return;
+  }
+
+  journeys.slice(0,6).forEach((j,i) => {
+    const legs = j.legs || [];
+    const lines = legs.map(l =>
+      `${l.mode || "Verbindung"}: ${l.from?.name || "Start"} → ${l.to?.name || "Ziel"}`
+    );
+
+    renderRoute(
+      `ÖPNV-Verbindung ${i+1}`,
+      `${fmtTime(j.startTime)} – ${fmtTime(j.endTime)} · ${fmtDuration(j.duration)}`,
+      lines
+    );
   });
+}
+ 
 }
 async function street(a,b,mode){
   const profile={walk:"pedestrian",bike:"bicycle",ebike:"bicycle",car:"auto"}[mode];
