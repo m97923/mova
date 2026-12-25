@@ -1,9 +1,22 @@
 {
   "name": "MOVA – Alle Wege. Eine App.",
   "short_name": "MOVA",
+  "description": "Routen für Bus, Bahn, Fahrrad, Auto und Fußwege.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f5f9",
+  "background_color": "#f2f5fa",
   "theme_color": "#101827",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
